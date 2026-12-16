@@ -1,3 +1,9 @@
 # Validation report
 
 Public UCI SECOM run completed. Dataset: 1,567 rows, 590 raw features, 468 retained after training-derived cleaning, 939 train and 314 test rows in the current run. Tests: 4 passed. PCA and classifier metrics are in `outputs/runs/*-public_data/metrics.json`; raw data is excluded from Git.
+
+## Advanced upgrade
+
+The old classifier field called `pca_scores` previously evaluated a slice of the standardized columns rather than PCA scores. The evaluation now consumes the training-fitted PCA transform (both train and test). Re-running UCI SECOM preserves 163 components, 65.17% reduction from 468 cleaned features, 95.07% training variance, and 8,539.08 held-out standardized reconstruction MSE. The corrected model's held-out balanced accuracy was 0.54404 vs 0.56785 for the all-feature baseline. Average precision was 0.12155 vs 0.12194. No improved fault detection is claimed from ordinary PCA. The original numbers are preserved in Git history but the old interpretation is superseded.
+
+The advanced benchmark compares the fixed set of six representations on 939 training and 314 held-out records from 1,567 public UCI SECOM observations. Failure is the positive class. The unused validation partition was never used to choose model parameters. This is a single-seed random/group holdout, not evidence of production performance or a future process forecast. No oversampling or threshold optimization used. The `advanced_metrics.json` artifact reports all timings, reconstruction and classification metrics; the test-set scores are comparisons, not validation-based model selection.
