@@ -7,4 +7,5 @@
 | CPU PyTorch autoencoder | Fixture smoke test and public-data run | advanced_metrics.json |
 | Logistic and random-forest failure models | Held-out metrics for all representations | advanced_metrics.json |
 | Timings and process high-water RSS | Measured, machine-specific | advanced_metrics.json |
-| SHAP, MLflow, FastAPI, Docker | Pending | UPGRADE_BACKLOG.md |
+| FastAPI health/predict | Request validation unit test and 100 held-out requests | serving_metrics.json |
+| SHAP, MLflow, Docker | Pending | UPGRADE_BACKLOG.md |
