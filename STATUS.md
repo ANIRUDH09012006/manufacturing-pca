@@ -1,7 +1,7 @@
 # Status
 
-Phase: fixture pipeline and CLI implemented; tests PASS
+Phase: fixture and public-data core pipeline verified.
 
-Public UCI data: BLOCKED until downloaded and checksum-verified.
+Public UCI data: downloaded from the official UCI SECOM source and processed successfully; source license is CC BY 4.0. Full loadings/charts/dashboard gates remain in progress.
 
-Latest verification: `.venv/Scripts/python.exe -m pytest -q` -> 3 passed.
+Latest verification: `.venv/Scripts/python.exe -m pytest -q` -> 4 passed. Public run: 590 raw features, 468 cleaned features, k=163 at 95.07% training variance retained; PCA-only reduction 65.17%.
