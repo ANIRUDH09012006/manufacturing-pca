@@ -1,7 +1,7 @@
 # Status
 
-Phase: fixture and public-data core pipeline verified.
+Phase: fixture pipeline and CLI implemented; tests PASS
 
-Public UCI data: downloaded from the official UCI SECOM source and processed successfully; source license is CC BY 4.0. Full dashboard and PCA artifact gates are in progress.
+Public UCI data: downloaded from the official UCI SECOM source and processed successfully; source license is CC BY 4.0. Full loadings/charts/dashboard gates remain in progress.
 
-Latest verification: `.venv/Scripts/python.exe -m pytest -q` -> 4 passed. Public run: 590 raw features, 468 cleaned features, k=163 at 95.07% training variance retained; PCA-only reduction 65.17%. Explained-variance/loadings tables and artifact-backed Streamlit dashboard added.
+Latest verification: `.venv/Scripts/python.exe -m pytest -q` -> 4 passed. Explained-variance/loadings tables and artifact-backed Streamlit dashboard added.
