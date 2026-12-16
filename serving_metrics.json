@@ -1,0 +1,9 @@
+{
+  "requests": 100,
+  "successful_responses": 100,
+  "real_secom_holdout": true,
+  "app_creation_s": 0.5818504570000016,
+  "median_testclient_request_ms": 18.519754500019303,
+  "p95_testclient_request_ms": 32.900491999994586,
+  "exact_duplicate_extra_rows": 0
+}
