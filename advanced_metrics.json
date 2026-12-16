@@ -1,0 +1,185 @@
+{
+  "rows": 1567,
+  "train_rows": 939,
+  "heldout_rows": 314,
+  "raw_features": 590,
+  "clean_features": 468,
+  "seed": 42,
+  "peak_process_rss_mib": 410.26171875,
+  "representations": {
+    "full": {
+      "columns": 468,
+      "reduction": 0.0,
+      "variance_fraction": null,
+      "reconstruction_mse": null,
+      "representation_fit_transform_s": 2.9240000003483146e-06,
+      "models": {
+        "logistic": {
+          "train_s": 0.01810858199999643,
+          "test_batch_inference_s": 0.0006889489999934995,
+          "precision": 0.14285714285714285,
+          "recall": 0.23809523809523808,
+          "f1": 0.17857142857142858,
+          "balanced_accuracy": 0.5678530797984723,
+          "average_precision": 0.12193986707056888,
+          "pr_auc_trapezoidal": 0.10532601782923673
+        },
+        "random_forest": {
+          "train_s": 0.9352474119999954,
+          "test_batch_inference_s": 0.009526163000003862,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.13829450932191015,
+          "pr_auc_trapezoidal": 0.12152819200582009
+        }
+      }
+    },
+    "pca": {
+      "columns": 40,
+      "reduction": 0.9145299145299145,
+      "variance_fraction": 0.5718343616776173,
+      "reconstruction_mse": 18805.579702773062,
+      "representation_fit_transform_s": 0.12501800799998364,
+      "models": {
+        "logistic": {
+          "train_s": 0.006173337000006995,
+          "test_batch_inference_s": 0.0004603739999993195,
+          "precision": 0.0970873786407767,
+          "recall": 0.47619047619047616,
+          "f1": 0.16129032258064516,
+          "balanced_accuracy": 0.5793921664228832,
+          "average_precision": 0.08963480309705678,
+          "pr_auc_trapezoidal": 0.08344892384964261
+        },
+        "random_forest": {
+          "train_s": 0.3864503890000037,
+          "test_batch_inference_s": 0.008141275000014048,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.10327212675970587,
+          "pr_auc_trapezoidal": 0.09831892897635972
+        }
+      }
+    },
+    "kernel_pca": {
+      "columns": 40,
+      "reduction": 0.9145299145299145,
+      "variance_fraction": null,
+      "reconstruction_mse": 25589.611972872295,
+      "representation_fit_transform_s": 0.2132034580000095,
+      "models": {
+        "logistic": {
+          "train_s": 0.003642912000003662,
+          "test_batch_inference_s": 0.00027347299999291863,
+          "precision": 0.08791208791208792,
+          "recall": 0.38095238095238093,
+          "f1": 0.14285714285714285,
+          "balanced_accuracy": 0.5488379652202178,
+          "average_precision": 0.08904827548872131,
+          "pr_auc_trapezoidal": 0.08224644320459006
+        },
+        "random_forest": {
+          "train_s": 0.40871750100001236,
+          "test_batch_inference_s": 0.009104065999991917,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.09156623606325821,
+          "pr_auc_trapezoidal": 0.08521889227677165
+        }
+      }
+    },
+    "mutual_information": {
+      "columns": 40,
+      "reduction": 0.9145299145299145,
+      "variance_fraction": null,
+      "reconstruction_mse": null,
+      "representation_fit_transform_s": 1.672289739000007,
+      "models": {
+        "logistic": {
+          "train_s": 0.008002588000010746,
+          "test_batch_inference_s": 0.0003596919999893089,
+          "precision": 0.07142857142857142,
+          "recall": 0.3333333333333333,
+          "f1": 0.11764705882352941,
+          "balanced_accuracy": 0.5113765642775882,
+          "average_precision": 0.1011817327424736,
+          "pr_auc_trapezoidal": 0.0872250057308326
+        },
+        "random_forest": {
+          "train_s": 0.35209125000000085,
+          "test_batch_inference_s": 0.009223087999998825,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.22055890167532022,
+          "pr_auc_trapezoidal": 0.20939238206745694
+        }
+      }
+    },
+    "tree_importance": {
+      "columns": 40,
+      "reduction": 0.9145299145299145,
+      "variance_fraction": null,
+      "reconstruction_mse": null,
+      "representation_fit_transform_s": 0.8490273989999935,
+      "models": {
+        "logistic": {
+          "train_s": 0.008020478999981151,
+          "test_batch_inference_s": 0.0006365499999958502,
+          "precision": 0.12087912087912088,
+          "recall": 0.5238095238095238,
+          "f1": 0.19642857142857142,
+          "balanced_accuracy": 0.6253859905737039,
+          "average_precision": 0.14511821796483262,
+          "pr_auc_trapezoidal": 0.13111810522394785
+        },
+        "random_forest": {
+          "train_s": 0.36098585400000616,
+          "test_batch_inference_s": 0.007833661999995911,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.2694251250895287,
+          "pr_auc_trapezoidal": 0.26530797881645335
+        }
+      }
+    },
+    "autoencoder": {
+      "columns": 40,
+      "reduction": 0.9145299145299145,
+      "variance_fraction": null,
+      "reconstruction_mse": 18333.30032370835,
+      "representation_fit_transform_s": 3.5765343580000035,
+      "models": {
+        "logistic": {
+          "train_s": 0.006954207000006818,
+          "test_batch_inference_s": 0.0003210840000065218,
+          "precision": 0.12631578947368421,
+          "recall": 0.5714285714285714,
+          "f1": 0.20689655172413793,
+          "balanced_accuracy": 0.644076060458313,
+          "average_precision": 0.12216293807634004,
+          "pr_auc_trapezoidal": 0.1134669016144029
+        },
+        "random_forest": {
+          "train_s": 0.41301489800000013,
+          "test_batch_inference_s": 0.008669603000015513,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "average_precision": 0.11012555852967507,
+          "pr_auc_trapezoidal": 0.1044845909084603
+        }
+      }
+    }
+  }
+}
