@@ -1,0 +1,1 @@
+{"mode":"public_data","rows":1567,"raw_features":590,"clean_features":468,"pca_components":163,"pca_reduction_pct":65.17094017094017,"variance_retained_pct":95.07480230585531,"test_reconstruction_mse":8539.078812551845,"tests_passed":4}
