@@ -1,0 +1,8 @@
+metric,value,unit,mode
+rows,1567,count,public_data
+raw_features,590,count,public_data
+clean_features,468,count,public_data
+pca_components,163,count,public_data
+pca_reduction,65.17094017094017,percent,public_data
+variance_retained,95.07480230585531,percent,public_data
+test_reconstruction_mse,8539.078812551845,standardized_squared_units,public_data
