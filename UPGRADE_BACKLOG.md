@@ -5,3 +5,5 @@
 - Optional bootstrap confidence intervals and richer reporting; test deterministic seeds and JSON validity.
 
 Dependencies: Plotly/Streamlit are listed; real UCI data is locally available. Completion requires implementation, execution, and artifact review.
+
+Advanced scope pending: SHAP failure explanations, MLflow experiment tracking, FastAPI inference endpoints, and Docker build/runtime verification. The held-out benchmark does not imply production readiness or actual failure prediction in a factory.
