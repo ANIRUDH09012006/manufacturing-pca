@@ -14,7 +14,7 @@ def run(mode: str, data: Path, out: Path, seed: int = 42) -> Path:
     splits = split_indices(X, y, seed); train, test = splits.split == "train", splits.split == "test"
     prep = SensorPreprocessor().fit(X.loc[train]); Z = prep.transform(X)
     pca, k = fit_pca(Z[train]); reconstruction = reconstruct(pca, Z[test], k)
-    classifier_metrics = compare_classifiers(Z[train], y[train], Z[test], y[test], k)
+    classifier_metrics = compare_classifiers(Z[train], y[train], Z[test], y[test], k, pca=pca)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + mode
     run_dir = out / run_id; run_dir.mkdir(parents=True, exist_ok=False)
     profile_data(X, y).to_csv(run_dir / "quality_profile.csv", index=False); splits.to_csv(run_dir / "splits.csv", index=False)
