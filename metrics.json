@@ -1,1 +1,48 @@
-{"mode":"public_data","rows":1567,"raw_features":590,"clean_features":468,"pca_components":163,"pca_reduction_pct":65.17094017094017,"variance_retained_pct":95.07480230585531,"test_reconstruction_mse":8539.078812551845,"tests_passed":4}
+{
+  "mode": "public_data",
+  "rows": 1567,
+  "raw_features": 590,
+  "clean_features": 468,
+  "pca_components": 163,
+  "pca_reduction_pct": 65.17094017094017,
+  "variance_retained_pct": 95.07480230585531,
+  "test_reconstruction_mse": 8539.078812551845,
+  "tests_passed": 4,
+  "corrected_classifier_comparison": {
+    "full_standardized": {
+      "balanced_accuracy": 0.5678530797984723,
+      "macro_f1": 0.5490759240759241,
+      "failure_precision": 0.14285714285714285,
+      "failure_recall": 0.23809523809523808,
+      "pr_auc": 0.12193986707056888,
+      "confusion_matrix": [
+        [
+          263,
+          30
+        ],
+        [
+          16,
+          5
+        ]
+      ]
+    },
+    "pca_scores": {
+      "balanced_accuracy": 0.5440435559889485,
+      "macro_f1": 0.5317150563223861,
+      "failure_precision": 0.11764705882352941,
+      "failure_recall": 0.19047619047619047,
+      "pr_auc": 0.12155184663715404,
+      "confusion_matrix": [
+        [
+          263,
+          30
+        ],
+        [
+          17,
+          4
+        ]
+      ]
+    }
+  },
+  "advanced_metrics": "advanced_metrics.json"
+}
