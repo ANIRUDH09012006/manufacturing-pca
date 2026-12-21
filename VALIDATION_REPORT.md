@@ -46,3 +46,9 @@ interval of approximately [-0.0351, 0.0468] for the PCA-minus-full average
 precision difference, using class-stratified resampling on the original
 held-out records. This interval describes the fixed fitted classifiers and
 test sample.
+
+The fixture inference image passed the
+[GitHub Actions smoke test](https://github.com/ANIRUDH09012006/manufacturing-pca/actions/runs/50869249478).
+The check built the image, mounted generated fixture inputs, called
+the prediction and SHAP endpoints through HTTP and reproduced the
+served logit from its explanation.
