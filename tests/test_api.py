@@ -17,6 +17,15 @@ def test_fixture_inference_and_bad_request(tmp_path):
     assert out.status_code == 200
     assert out.json()['label'] in (-1,1)
     assert 0 <= out.json()['failure_probability_score'] <= 1
+    manifest = api.get('/model').json()
+    assert manifest['model_id'] == out.json()['model_id'] == api.get('/health').json()['model_id']
+    assert manifest['raw_feature_names'] == list(X.columns)
+    assert manifest['pipeline_role'] == 'local_serving'
+    assert len(manifest['readings_sha256']) == len(manifest['split_sha256']) == 64
+    prep, reducer, classifier = api.app.state.fitted
+    import pandas as pd
+    direct = classifier.predict_proba(reducer.transform(prep.transform(pd.DataFrame([row], columns=X.columns))))[0, list(classifier.classes_).index(1)]
+    assert out.json()['failure_probability_score'] == pytest.approx(direct, abs=1e-6)
 
 
 def test_explanation_reconstructs_served_logit(tmp_path):

@@ -6,6 +6,7 @@ from functools import lru_cache
 
 import pandas as pd
 import numpy as np
+import sklearn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, FiniteFloat
 from sklearn.decomposition import PCA
@@ -19,8 +20,10 @@ class Payload(BaseModel):
 
 def create_app(data: Path | None = None) -> FastAPI:
     data = data or Path(os.environ.get('SECOM_DATA', 'data/raw'))
-    X, y, _ = load_secom(data/'secom.data',data/'secom_labels.data')
-    train = split_indices(X,y,42).split.eq('train')
+    readings, labels = data/'secom.data', data/'secom_labels.data'
+    X, y, _ = load_secom(readings,labels)
+    split = split_indices(X,y,42).split
+    train = split.eq('train')
     prep = SensorPreprocessor().fit(X.loc[train])
     cleaned = prep.transform(X.loc[train])
     reducer = PCA(n_components=min(40,*cleaned.shape),svd_solver='full').fit(cleaned)
@@ -31,11 +34,30 @@ def create_app(data: Path | None = None) -> FastAPI:
     pos = list(cls.classes_).index(1)
     artifacts = (prep.imputer.statistics_, prep.scaler.mean_, prep.scaler.scale_,
                  reducer.mean_, reducer.components_, cls.coef_, cls.intercept_)
-    digest = sha256(repr((prep.raw_columns, prep.retained_after_constant)).encode())
+    manifest = {
+        'schema_version': 1,
+        'pipeline_role': 'local_serving',
+        'reducer': 'PCA',
+        'components': int(reducer.n_components_),
+        'estimator': 'balanced_logistic_regression',
+        'positive_label': 1,
+        'seed': 42,
+        'train_rows': int(train.sum()),
+        'raw_feature_names': prep.raw_columns,
+        'retained_feature_names': prep.retained_after_constant,
+        'readings_sha256': sha256(readings.read_bytes()).hexdigest(),
+        'labels_sha256': sha256(labels.read_bytes()).hexdigest(),
+        'split_sha256': sha256(','.join(split).encode()).hexdigest(),
+        'sklearn_version': sklearn.__version__,
+    }
+    digest = sha256(repr(manifest).encode())
     for artifact in artifacts:
         digest.update(np.asarray(artifact, dtype='<f8').tobytes())
     model_id = f'pca{reducer.n_components_}-logistic-{digest.hexdigest()[:16]}'
+    manifest['model_id'] = model_id
     app = FastAPI(title='Manufacturing Failure Inference')
+    # Retain the fitted objects for direct parity checks and process-local use.
+    app.state.fitted = (prep, reducer, cls)
 
     @lru_cache(maxsize=1)
     def get_explainer():
@@ -48,7 +70,11 @@ def create_app(data: Path | None = None) -> FastAPI:
 
     @app.get('/health')
     def health() -> dict:
-        return {'status':'ready','expected_sensor_count':len(X.columns)}
+        return {'status':'ready','expected_sensor_count':len(X.columns),'model_id':model_id}
+
+    @app.get('/model')
+    def model() -> dict:
+        return manifest
 
     def clean(payload: Payload) -> np.ndarray:
         if len(payload.sensors) != len(X.columns):
@@ -68,7 +94,7 @@ def create_app(data: Path | None = None) -> FastAPI:
     @app.post('/predict')
     def predict(payload: Payload) -> dict:
         transformed = transform(payload)
-        return {'label':int(cls.predict(transformed)[0]),
+        return {'model_id':model_id, 'label':int(cls.predict(transformed)[0]),
                 'failure_probability_score':float(cls.predict_proba(transformed)[0,pos])}
 
     @app.post('/explain')

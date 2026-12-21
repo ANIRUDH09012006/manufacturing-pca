@@ -4,6 +4,7 @@ from hashlib import sha256
 import math
 from pathlib import Path
 import platform
+import pandas as pd
 
 from fastapi.testclient import TestClient
 import mlflow
@@ -19,13 +20,22 @@ def run(data: Path, tracking: Path) -> str:
     example = X.loc[split.eq('test')].iloc[0]
     payload = {'sensors': [float(value) if math.isfinite(value) else None for value in example]}
 
-    with TestClient(create_app(data)) as client:
+    app = create_app(data)
+    with TestClient(app) as client:
         prediction = client.post('/predict', json=payload)
         prediction.raise_for_status()
         response = client.post('/explain', json=payload)
         response.raise_for_status()
+        manifest = client.get('/model').json()
     evidence = response.json()
     score = prediction.json()['failure_probability_score']
+    prep, reducer, classifier = app.state.fitted
+    direct = classifier.predict_proba(reducer.transform(prep.transform(
+        pd.DataFrame([example.to_numpy()], columns=X.columns))))[0, list(classifier.classes_).index(1)]
+    direct_error = abs(float(direct) - score)
+    if (direct_error > 1e-6 or prediction.json()['model_id'] != manifest['model_id']
+            or manifest['model_id'] != evidence['model_id']):
+        raise RuntimeError('Direct, HTTP or model manifest prediction identity differs')
     reconstructed = evidence['baseline'] + math.fsum(evidence['contributions'].values())
     logit = evidence['logit']
     error = abs(reconstructed - logit)
@@ -50,11 +60,14 @@ def run(data: Path, tracking: Path) -> str:
             'split_seed': '42',
             'python': platform.python_version(),
             'components': str(len(evidence['contributions'])),
+            'positive_label': str(manifest['positive_label']),
+            'sklearn_version': manifest['sklearn_version'],
         }
         mlflow.log_params(expected)
         mlflow.log_metrics({'shap_additivity_error': error, 'sensor_additivity_error': sensor_error,
-                            'failure_probability_score': score})
+                            'direct_http_parity_error': direct_error, 'failure_probability_score': score})
         mlflow.log_dict(evidence, 'explanation.json')
+        mlflow.log_dict(manifest, 'model_manifest.json')
     logged = mlflow.get_run(run_id).data
     if logged.params != expected or logged.metrics['shap_additivity_error'] != error:
         raise RuntimeError('MLflow run did not preserve the replay evidence')

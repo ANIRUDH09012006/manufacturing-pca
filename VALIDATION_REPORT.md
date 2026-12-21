@@ -25,6 +25,13 @@ The local API uses a separate PCA model with up to 40 components. Its
 positive failure class. Each PC describes a component score after the
 training-fitted preprocessing. An explanation describes the model output.
 Raw readings stay out of the tracking log.
+The `/model` endpoint now reports a versioned local-serving manifest with
+ordered raw and retained feature names, positive label, split seed and hash,
+input checksums, estimator, reducer and component count. `/health`,
+`/predict` and `/explain` refer to the same model ID. A fresh held-out
+SECOM replay found zero difference between direct fitted-object and HTTP
+probabilities, and saved the manifest in local MLflow run
+`0007eddfce024cb4b97afab9ffbe954b`. The manifest contains no row data.
 The endpoint also folds the PCA and logistic coefficients into contributions
 for the retained, training-imputed standardized sensors. These contributions
 sum with their own training-mean baseline to the same logit. They describe
