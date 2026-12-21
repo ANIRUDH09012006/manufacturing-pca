@@ -1,0 +1,59 @@
+name: SECOM inference container smoke test
+on:
+  push:
+    branches: [cv-reproduction]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements-container.txt
+      - src/**
+      - .github/workflows/container-smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and verify fixture inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t pca-inference-smoke .
+          fixture="$(mktemp -d)"
+          chmod a+rx "$fixture"
+          docker run --rm --user "$(id -u):$(id -g)" --mount "type=bind,src=$fixture,dst=/sensors" \
+            --entrypoint python pca-inference-smoke -c 'from pathlib import Path; from src.io import make_fixture; make_fixture(Path("/sensors"))'
+          chmod a+r "$fixture/secom.data" "$fixture/secom_labels.data"
+          python3 - "$fixture" <<'PY'
+          from pathlib import Path
+          import json
+          import math
+          import sys
+          dest = Path(sys.argv[1])
+          row = (dest/'secom.data').read_text().splitlines()[0].split()
+          values = [float(value) for value in row]
+          (dest/'request.json').write_text(json.dumps({'sensors': [
+              value if math.isfinite(value) else None for value in values
+          ]}))
+          PY
+          docker run -d --name pca-inference-smoke -p 127.0.0.1:8035:8000 \
+            --mount "type=bind,src=$fixture,dst=/sensors,readonly" pca-inference-smoke
+          trap 'docker logs pca-inference-smoke; docker stop pca-inference-smoke' EXIT
+          curl --fail --silent --show-error --connect-timeout 2 --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8035/health
+          curl --fail -H 'Content-Type: application/json' -d @"$fixture/request.json" http://127.0.0.1:8035/predict > "$fixture/predict.json"
+          curl --fail -H 'Content-Type: application/json' -d @"$fixture/request.json" http://127.0.0.1:8035/explain > "$fixture/explain.json"
+          python3 - "$fixture" <<'PY'
+          import json
+          import math
+          from pathlib import Path
+          import sys
+          base = Path(sys.argv[1])
+          response = json.loads((base/'predict.json').read_text())
+          explanation = json.loads((base/'explain.json').read_text())
+          assert 0 <= response['failure_probability_score'] <= 1
+          assert math.isclose(explanation['baseline'] + math.fsum(explanation['contributions'].values()),
+                              explanation['logit'], abs_tol=1e-5)
+          PY

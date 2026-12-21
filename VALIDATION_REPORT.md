@@ -36,3 +36,13 @@ The replay exercised a held-out row through the prediction and explanation
 endpoints and reloaded the saved MLflow parameters and metrics. It verified
 both the SHAP sum and the link between the logit and served score. All nine
 tests passed with the optional dependencies installed.
+
+### Artifact dashboard
+
+The dashboard verified the generated run artifacts and opened a legacy run
+without variance and loadings files. The full suite passed 11 tests. The
+optional 1,000-replicate seed-42 paired bootstrap gives a 95% percentile
+interval of approximately [-0.0351, 0.0468] for the PCA-minus-full average
+precision difference, using class-stratified resampling on the original
+held-out records. This interval describes the fixed fitted classifiers and
+test sample.

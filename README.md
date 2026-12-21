@@ -183,3 +183,22 @@ Each train-derived representation feeds logistic regression and random forest cl
 ## Local inference API
 
 With the main benchmark dependencies installed, run `python -m pip install -r requirements-serving.txt` then `python -m uvicorn src.api:create_app --factory --host 127.0.0.1 --port 8000`. The factory fits once on only the SECOM training partition; set `SECOM_DATA` to override the default `data/raw`. GET `/health` states input width. POST `/predict` takes `{"sensors":[...]}` in original SECOM order; missing readings are null. Returns a class and an uncalibrated failure score. Interactive schemas are at local `/docs`. This is local portfolio inference, not production monitoring.
+
+### Artifact dashboard and container
+
+The CLI writes variance, loadings, split scores, a threshold table and
+reconstruction summaries for the dashboard. Generate a fresh public-data
+run with `--bootstrap` for paired test-set uncertainty and saved prediction
+scores. Point the dashboard at its run folder with `SECOM_RUNS` or use the
+default `outputs/runs`. Older run schemas show missing optional artifacts.
+
+Build and serve the inference model with a local read-only input mount.
+
+```bash
+docker build -t manufacturing-pca-inference .
+docker run --rm -p 127.0.0.1:8035:8000 -v "$PWD/data/raw:/sensors:ro" manufacturing-pca-inference
+```
+
+The input files must be readable by the container user. The CI smoke test
+uses generated fixture data and checks the prediction and explanation
+endpoints from outside the container.
