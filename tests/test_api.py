@@ -35,4 +35,7 @@ def test_explanation_reconstructs_served_logit(tmp_path):
     assert result['positive_label'] == 1
     assert result['output_scale'] == 'logit'
     assert result['baseline'] + math.fsum(result['contributions'].values()) == pytest.approx(result['logit'])
+    assert result['sensor_baseline'] + math.fsum(result['sensor_contributions'].values()) == pytest.approx(result['logit'], abs=1e-5)
+    assert result['sensor_attribution_space'] == 'training-imputed standardized sensors'
+    assert set(result['sensor_contributions']).issubset(set(X.columns))
     assert probability == pytest.approx(1 / (1 + math.exp(-result['logit'])))

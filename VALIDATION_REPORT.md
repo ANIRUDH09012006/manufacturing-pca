@@ -25,6 +25,11 @@ The local API uses a separate PCA model with up to 40 components. Its
 positive failure class. Each PC describes a component score after the
 training-fitted preprocessing. An explanation describes the model output.
 Raw readings stay out of the tracking log.
+The endpoint also folds the PCA and logistic coefficients into contributions
+for the retained, training-imputed standardized sensors. These contributions
+sum with their own training-mean baseline to the same logit. They describe
+the fitted model's arithmetic, not a physical cause of a fault. Sensors
+dropped as empty or constant have no contribution.
 
 ```bash
 python -m pip install -r requirements.txt -r requirements-serving.txt -r requirements-explain.txt
@@ -36,6 +41,10 @@ The replay exercised a held-out row through the prediction and explanation
 endpoints and reloaded the saved MLflow parameters and metrics. It verified
 both the SHAP sum and the link between the logit and served score. All nine
 tests passed with the optional dependencies installed.
+The fresh held-out replay logged run `3bf95b1203a4409d810588bb87f56e3e`
+locally. Its PC SHAP additivity error was `3.33e-16` and its sensor
+decomposition error was `2.22e-16`. The returned failure probability was
+`0.7049291425`. The 11-test suite passed after adding the sensor check.
 
 ### Artifact dashboard
 

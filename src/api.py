@@ -25,6 +25,8 @@ def create_app(data: Path | None = None) -> FastAPI:
     cleaned = prep.transform(X.loc[train])
     reducer = PCA(n_components=min(40,*cleaned.shape),svd_solver='full').fit(cleaned)
     training_scores = reducer.transform(cleaned)
+    # The linear map is exact after training-fitted imputation and scaling.
+    cleaned_background = np.mean(cleaned, axis=0)
     cls = LogisticRegression(class_weight='balanced',max_iter=1000,random_state=42).fit(training_scores,y.loc[train])
     pos = list(cls.classes_).index(1)
     artifacts = (prep.imputer.statistics_, prep.scaler.mean_, prep.scaler.scale_,
@@ -48,7 +50,7 @@ def create_app(data: Path | None = None) -> FastAPI:
     def health() -> dict:
         return {'status':'ready','expected_sensor_count':len(X.columns)}
 
-    def transform(payload: Payload) -> np.ndarray:
+    def clean(payload: Payload) -> np.ndarray:
         if len(payload.sensors) != len(X.columns):
             raise HTTPException(422, detail=f'Expected {len(X.columns)} sensors in original SECOM column order.')
         raw = np.asarray(payload.sensors,dtype=np.float64)
@@ -58,7 +60,10 @@ def create_app(data: Path | None = None) -> FastAPI:
         if np.nanmax(np.abs(raw)) > 1e12:
             raise HTTPException(422,detail='Sensor magnitude exceeds supported bound.')
         row = pd.DataFrame([raw],columns=X.columns)
-        return reducer.transform(prep.transform(row))
+        return prep.transform(row)
+
+    def transform(payload: Payload) -> np.ndarray:
+        return reducer.transform(clean(payload))
 
     @app.post('/predict')
     def predict(payload: Payload) -> dict:
@@ -68,11 +73,19 @@ def create_app(data: Path | None = None) -> FastAPI:
 
     @app.post('/explain')
     def explain(payload: Payload) -> dict:
-        transformed = transform(payload)
+        cleaned_row = clean(payload)
+        transformed = reducer.transform(cleaned_row)
         explanation = get_explainer()(transformed)
         logit = float(cls.decision_function(transformed)[0])
         baseline = float(explanation.base_values[0])
         contributions = explanation.values[0]
+        # PCA transform: scores = (standardized sensors - reducer.mean_) @ components_.T.
+        # Linear logit: intercept + scores @ coef_.T. This folds both maps together.
+        sensor_weights = cls.coef_[0] @ reducer.components_
+        sensor_values = (cleaned_row[0] - cleaned_background) * sensor_weights
+        sensor_baseline = float(cls.intercept_[0] + (cleaned_background - reducer.mean_) @ sensor_weights)
+        if not np.isclose(sensor_baseline + np.sum(sensor_values), logit, atol=1e-5):
+            raise RuntimeError('Sensor attribution failed logit reconstruction')
         return {
             'model_id': model_id,
             'output_scale': 'logit',
@@ -80,5 +93,8 @@ def create_app(data: Path | None = None) -> FastAPI:
             'logit': logit,
             'baseline': baseline,
             'contributions': {f'PC{i}': float(value) for i, value in enumerate(contributions, 1)},
+            'sensor_baseline': sensor_baseline,
+            'sensor_attribution_space': 'training-imputed standardized sensors',
+            'sensor_contributions': {str(name): float(value) for name, value in zip(prep.retained_after_constant, sensor_values)},
         }
     return app

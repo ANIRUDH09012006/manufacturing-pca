@@ -31,6 +31,9 @@ def run(data: Path, tracking: Path) -> str:
     error = abs(reconstructed - logit)
     if error > 1e-5:
         raise RuntimeError('SHAP contributions do not reconstruct the served logit')
+    sensor_error = abs(evidence['sensor_baseline'] + math.fsum(evidence['sensor_contributions'].values()) - logit)
+    if sensor_error > 1e-5:
+        raise RuntimeError('Sensor contributions do not reconstruct the served logit')
     expected_score = math.exp(min(0, logit)) / (1 + math.exp(-abs(logit)))
     if not math.isclose(expected_score, score, abs_tol=1e-9):
         raise RuntimeError('SHAP logit does not correspond to the API prediction')
@@ -49,7 +52,8 @@ def run(data: Path, tracking: Path) -> str:
             'components': str(len(evidence['contributions'])),
         }
         mlflow.log_params(expected)
-        mlflow.log_metrics({'shap_additivity_error': error, 'failure_probability_score': score})
+        mlflow.log_metrics({'shap_additivity_error': error, 'sensor_additivity_error': sensor_error,
+                            'failure_probability_score': score})
         mlflow.log_dict(evidence, 'explanation.json')
     logged = mlflow.get_run(run_id).data
     if logged.params != expected or logged.metrics['shap_additivity_error'] != error:
