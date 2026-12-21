@@ -62,3 +62,17 @@ The check built the image, mounted generated fixture inputs, called
 the prediction and explanation endpoints through HTTP, reproduced the
 served logit from both PC and sensor contributions, rejected an invalid
 request and returned the same explanation after a container restart.
+
+### Separate benchmark forest explanation
+
+`python -m src.tree_explain_replay --data data/raw --out outputs/tree-explanation.json`
+rebuilds the advanced benchmark's 40-sensor tree-importance representation
+and its 100-tree random forest on the original split. The fresh SECOM replay
+reproduced the benchmark's held-out average precision exactly at
+`0.2694251250895287`. TreeSHAP reported class order `[-1, 1]`, class-1
+probability scale, a baseline of `0.4971460829` and a prediction of `0.09`
+for the first held-out row. The full contribution sum had additivity error
+`3.61e-12`; the top ten contributions plus an explicit residual also
+reconstructed the probability. This forest is a separate model from the
+40-PC logistic service. Sensor contributions describe model arithmetic,
+not physical causes of failure. The 12-test suite passed after the addition.
