@@ -56,8 +56,9 @@ precision difference, using class-stratified resampling on the original
 held-out records. This interval describes the fixed fitted classifiers and
 test sample.
 
-The fixture inference image passed the
-[GitHub Actions smoke test](https://github.com/ANIRUDH09012006/manufacturing-pca/actions/runs/50869249478).
+The fixture inference image passed the latest
+[GitHub Actions smoke test](https://github.com/ANIRUDH09012006/manufacturing-pca/actions/runs/50925266129).
 The check built the image, mounted generated fixture inputs, called
-the prediction and SHAP endpoints through HTTP and reproduced the
-served logit from its explanation.
+the prediction and explanation endpoints through HTTP, reproduced the
+served logit from both PC and sensor contributions, rejected an invalid
+request and returned the same explanation after a container restart.
