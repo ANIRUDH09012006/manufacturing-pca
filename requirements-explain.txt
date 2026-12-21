@@ -1,0 +1,2 @@
+shap==0.47.2
+mlflow-skinny==2.22.0

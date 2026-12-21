@@ -1,0 +1,65 @@
+"""Verify one held-out prediction and log its PCA explanation locally."""
+import argparse
+from hashlib import sha256
+import math
+from pathlib import Path
+import platform
+
+from fastapi.testclient import TestClient
+import mlflow
+
+from .api import create_app
+from .io import load_secom, split_indices
+
+
+def run(data: Path, tracking: Path) -> str:
+    readings, labels = data / 'secom.data', data / 'secom_labels.data'
+    X, y, _ = load_secom(readings, labels)
+    split = split_indices(X, y, 42).split
+    example = X.loc[split.eq('test')].iloc[0]
+    payload = {'sensors': [float(value) if math.isfinite(value) else None for value in example]}
+
+    with TestClient(create_app(data)) as client:
+        prediction = client.post('/predict', json=payload)
+        prediction.raise_for_status()
+        response = client.post('/explain', json=payload)
+        response.raise_for_status()
+    evidence = response.json()
+    score = prediction.json()['failure_probability_score']
+    reconstructed = evidence['baseline'] + math.fsum(evidence['contributions'].values())
+    logit = evidence['logit']
+    error = abs(reconstructed - logit)
+    if error > 1e-5:
+        raise RuntimeError('SHAP contributions do not reconstruct the served logit')
+    expected_score = math.exp(min(0, logit)) / (1 + math.exp(-abs(logit)))
+    if not math.isclose(expected_score, score, abs_tol=1e-9):
+        raise RuntimeError('SHAP logit does not correspond to the API prediction')
+
+    mlflow.set_tracking_uri(tracking.resolve().as_uri())
+    mlflow.set_experiment('manufacturing-pca-explain')
+    with mlflow.start_run() as replay:
+        run_id = replay.info.run_id
+        expected = {
+            'model_id': evidence['model_id'],
+            'readings_sha256': sha256(readings.read_bytes()).hexdigest(),
+            'labels_sha256': sha256(labels.read_bytes()).hexdigest(),
+            'split_sha256': sha256(','.join(split).encode()).hexdigest(),
+            'split_seed': '42',
+            'python': platform.python_version(),
+            'components': str(len(evidence['contributions'])),
+        }
+        mlflow.log_params(expected)
+        mlflow.log_metrics({'shap_additivity_error': error, 'failure_probability_score': score})
+        mlflow.log_dict(evidence, 'explanation.json')
+    logged = mlflow.get_run(run_id).data
+    if logged.params != expected or logged.metrics['shap_additivity_error'] != error:
+        raise RuntimeError('MLflow run did not preserve the replay evidence')
+    return run_id
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data', type=Path, required=True)
+    parser.add_argument('--tracking', type=Path, required=True)
+    args = parser.parse_args()
+    print(run(args.data, args.tracking))

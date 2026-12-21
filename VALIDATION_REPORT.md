@@ -11,3 +11,28 @@ The advanced benchmark compares the fixed set of six representations on 939 trai
 ## FastAPI verification
 
 Eight automated tests passed, including inference and validation for wrong field counts and entirely missing input. A separate in-process TestClient smoke benchmark returned 100/100 HTTP 200 on held-out SECOM records (no exact duplicate rows in the source). Median 18.52 ms, p95 32.90 ms on this machine; excludes model fitting (app creation 0.582 s) and real networking. Not a production load or calibration claim.
+
+## Cloud replay and inference explanations
+
+Official UCI SECOM replay on Python 3.12.14 and scikit-learn 1.5.2 reproduced
+468 cleaned sensor columns, 163 PCA components, 65.17094% dimensionality
+reduction and 95.07480% training variance. The CPU Torch 2.6.0 benchmark
+completed all six representations by two classifiers. It used the original
+seed-42 split of 939 training and 314 held-out rows.
+
+The local API uses a separate PCA model with up to 40 components. Its
+`/explain` endpoint returns SHAP contributions in logit units of the
+positive failure class. Each PC describes a component score after the
+training-fitted preprocessing. An explanation describes the model output.
+Raw readings stay out of the tracking log.
+
+```bash
+python -m pip install -r requirements.txt -r requirements-serving.txt -r requirements-explain.txt
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m src.explain_replay --data data/raw --tracking outputs/mlruns
+python -m pytest -q
+```
+
+The replay exercised a held-out row through the prediction and explanation
+endpoints and reloaded the saved MLflow parameters and metrics. It verified
+both the SHAP sum and the link between the logit and served score. All nine
+tests passed with the optional dependencies installed.
