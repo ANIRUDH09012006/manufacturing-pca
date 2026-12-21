@@ -56,4 +56,32 @@ jobs:
           assert 0 <= response['failure_probability_score'] <= 1
           assert math.isclose(explanation['baseline'] + math.fsum(explanation['contributions'].values()),
                               explanation['logit'], abs_tol=1e-5)
+          assert math.isclose(explanation['sensor_baseline'] + math.fsum(explanation['sensor_contributions'].values()),
+                              explanation['logit'], abs_tol=1e-5)
+          assert len(explanation['sensor_contributions']) > 0
+          PY
+          python3 - "$fixture" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          request = json.loads((Path(sys.argv[1])/'request.json').read_text())
+          request['sensors'] = request['sensors'][:2]
+          (Path(sys.argv[1])/'invalid.json').write_text(json.dumps(request))
+          PY
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Content-Type: application/json' \
+            -d @"$fixture/invalid.json" http://127.0.0.1:8035/predict)"
+          test "$status" = 422
+          docker restart pca-inference-smoke
+          curl --fail --silent --show-error --connect-timeout 2 --retry 20 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:8035/health
+          curl --fail -H 'Content-Type: application/json' -d @"$fixture/request.json" \
+            http://127.0.0.1:8035/explain > "$fixture/explain-after-restart.json"
+          python3 - "$fixture" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          base = Path(sys.argv[1])
+          before = json.loads((base/'explain.json').read_text())
+          after = json.loads((base/'explain-after-restart.json').read_text())
+          assert before == after
           PY
