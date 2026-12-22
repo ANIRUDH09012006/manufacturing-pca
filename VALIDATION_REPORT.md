@@ -39,6 +39,12 @@ match its manifest. The served `/explain?top_k=3` response reports the
 remaining component contribution explicitly. The clean suite passed 13
 tests, including empty and mismatched dashboard runs and partial or extreme
 sensor readings.
+The final [container run](https://github.com/ANIRUDH09012006/manufacturing-pca/actions/runs/50931057241)
+also matched an independently fitted host prediction on the same fixture
+row within `1e-6`, checked the model ID, rejected invalid input and survived
+a restart. The accessible CV implementation plan is complete. Factory data
+validation and deployment outside this local benchmark are separate future
+work, not claims made here.
 The endpoint also folds the PCA and logistic coefficients into contributions
 for the retained, training-imputed standardized sensors. These contributions
 sum with their own training-mean baseline to the same logit. They describe
