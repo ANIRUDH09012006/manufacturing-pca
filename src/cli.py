@@ -47,6 +47,10 @@ def run(mode: str, data: Path, out: Path, seed: int = 42, *, bootstrap: bool = F
                   "retained_ratio": [cumulative[n - 1] for n in sizes]}).to_csv(
                       run_dir / "threshold_tradeoff.csv", index=False)
     metrics = {"k": int(k), "raw_features": int(X.shape[1]), "clean_features": int(Z.shape[1]), "pca_reduction_pct": float(100*(Z.shape[1]-k)/Z.shape[1]), "total_reduction_pct": float(100*(X.shape[1]-k)/X.shape[1]), "training_variance_retained_pct": float(100*np.sum(pca.explained_variance_ratio_[:k])), "test_reconstruction_mse": float(np.mean((Z[test]-reconstruction)**2)), "rows": {"train": int(train.sum()), "test": int(test.sum())}, "classifier_comparison": classifier_metrics}
+    split_digest = sha256((run_dir / "splits.csv").read_bytes()).hexdigest()
+    for name, result in classifier_metrics.items():
+        reducer_name, dimensions = ('pca', k) if name == 'pca_scores' else ('none', Z.shape[1])
+        result['model_id'] = f'{reducer_name}-{dimensions}-balanced-logistic-{split_digest[:16]}'
     if predictions is not None:
         baseline, reduced = predictions["full_standardized"], predictions["pca_scores"]
         metrics["classifier_comparison_uncertainty"] = paired_bootstrap(y[test], baseline, reduced, seed=seed)
@@ -57,10 +61,12 @@ def run(mode: str, data: Path, out: Path, seed: int = 42, *, bootstrap: bool = F
         }).to_csv(run_dir / "heldout_predictions.csv", index=False)
     (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     manifest = {"run_id": run_id, "project": "manufacturing-pca", "mode": mode, "seed": seed, "started_at_utc": datetime.now(timezone.utc).isoformat(), "config": metrics, "environment": {"python": sys.version, "platform": platform.platform()}, "status": "PASS", "elapsed_seconds": time.perf_counter()-started}
-    manifest.update(schema_version=2, inputs={
+    manifest.update(schema_version=3, inputs={
         name: sha256((data / name).read_bytes()).hexdigest()
         for name in ("secom.data", "secom_labels.data")
-    }, split_sha256=sha256((run_dir / "splits.csv").read_bytes()).hexdigest())
+    }, split_sha256=split_digest, raw_feature_names=prep.raw_columns,
+       retained_feature_names=prep.retained_after_constant, positive_label=1,
+       model_ids={name: row['model_id'] for name, row in classifier_metrics.items()})
     (run_dir / "report.md").write_text(f"# Manufacturing PCA {mode} report\n\nSelected **{k}** components from **{Z.shape[1]}** cleaned sensors. Held-out standardized reconstruction MSE was **{metrics['test_reconstruction_mse']:.6f}**.\n", encoding="utf-8")
     (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return run_dir

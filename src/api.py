@@ -7,7 +7,7 @@ from functools import lru_cache
 import pandas as pd
 import numpy as np
 import sklearn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, FiniteFloat
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LogisticRegression
@@ -58,6 +58,7 @@ def create_app(data: Path | None = None) -> FastAPI:
     app = FastAPI(title='Manufacturing Failure Inference')
     # Retain the fitted objects for direct parity checks and process-local use.
     app.state.fitted = (prep, reducer, cls)
+    app.state.model_manifest = manifest
 
     @lru_cache(maxsize=1)
     def get_explainer():
@@ -98,13 +99,18 @@ def create_app(data: Path | None = None) -> FastAPI:
                 'failure_probability_score':float(cls.predict_proba(transformed)[0,pos])}
 
     @app.post('/explain')
-    def explain(payload: Payload) -> dict:
+    def explain(payload: Payload, top_k: int | None = Query(default=None, ge=1)) -> dict:
         cleaned_row = clean(payload)
         transformed = reducer.transform(cleaned_row)
         explanation = get_explainer()(transformed)
         logit = float(cls.decision_function(transformed)[0])
         baseline = float(explanation.base_values[0])
         contributions = explanation.values[0]
+        if top_k is not None and top_k > len(contributions):
+            raise HTTPException(422, detail='top_k exceeds the fitted component count')
+        ordered = np.argsort(-np.abs(contributions), kind='stable')
+        shown = ordered if top_k is None else ordered[:top_k]
+        residual = float(np.sum(contributions[ordered[len(shown):]]))
         # PCA transform: scores = (standardized sensors - reducer.mean_) @ components_.T.
         # Linear logit: intercept + scores @ coef_.T. This folds both maps together.
         sensor_weights = cls.coef_[0] @ reducer.components_
@@ -118,7 +124,8 @@ def create_app(data: Path | None = None) -> FastAPI:
             'positive_label': int(cls.classes_[1]),
             'logit': logit,
             'baseline': baseline,
-            'contributions': {f'PC{i}': float(value) for i, value in enumerate(contributions, 1)},
+            'contributions': {f'PC{i+1}': float(contributions[i]) for i in shown},
+            'residual_contribution': residual,
             'sensor_baseline': sensor_baseline,
             'sensor_attribution_space': 'training-imputed standardized sensors',
             'sensor_contributions': {str(name): float(value) for name, value in zip(prep.retained_after_constant, sensor_values)},

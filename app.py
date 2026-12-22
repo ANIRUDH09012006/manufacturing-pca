@@ -33,6 +33,8 @@ choice = choices[st.sidebar.selectbox('Run', tuple(choices))]
 try:
     manifest = json.loads((choice / 'manifest.json').read_text())
     metrics = json.loads((choice / 'metrics.json').read_text())
+    if manifest.get('schema_version', 0) >= 3 and manifest.get('config') != metrics:
+        raise ValueError('Benchmark manifest and metrics disagree')
     summary = (metrics['raw_features'], metrics['clean_features'], metrics['k'])
 except (OSError, ValueError, TypeError, KeyError):
     st.error('This run has incomplete or unreadable metrics.')
@@ -75,6 +77,8 @@ st.subheader('Classifier comparison')
 results = pd.DataFrame(metrics.get('classifier_comparison', {})).T
 measures = {'balanced_accuracy': 'Balanced accuracy', 'pr_auc': 'Average precision'}
 if set(measures) <= set(results):
+    results.index = [row.get('model_id', name) for name, row in
+                     metrics['classifier_comparison'].items()]
     st.bar_chart(results[list(measures)].rename(columns=measures))
 else:
     st.info('Classifier metrics are unavailable for this run.')

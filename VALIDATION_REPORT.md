@@ -32,6 +32,13 @@ input checksums, estimator, reducer and component count. `/health`,
 SECOM replay found zero difference between direct fitted-object and HTTP
 probabilities, and saved the manifest in local MLflow run
 `0007eddfce024cb4b97afab9ffbe954b`. The manifest contains no row data.
+The benchmark CLI now writes schema v3 manifests and separate IDs for its
+full-feature and PCA logistic configurations, and the dashboard labels
+their comparison with those IDs. It rejects a v3 metrics file that does not
+match its manifest. The served `/explain?top_k=3` response reports the
+remaining component contribution explicitly. The clean suite passed 13
+tests, including empty and mismatched dashboard runs and partial or extreme
+sensor readings.
 The endpoint also folds the PCA and logistic coefficients into contributions
 for the retained, training-imputed standardized sensors. These contributions
 sum with their own training-mean baseline to the same logit. They describe
